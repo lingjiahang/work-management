@@ -1,0 +1,379 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理工作台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    min-height: 100vh;
+  }
+  .header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 24px 32px;
+  }
+  .header h1 { font-size: 24px; margin-bottom: 4px; }
+  .header p { font-size: 14px; opacity: 0.85; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .stat-card .num { font-size: 28px; font-weight: 700; color: #667eea; }
+  .stat-card .label { font-size: 13px; color: #888; margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  @media (max-width: 768px) { .row { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .card h2 { font-size: 16px; margin-bottom: 16px; color: #444; }
+  .task-input { display: flex; gap: 8px; margin-bottom: 16px; }
+  .task-input input, .task-input select {
+    padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; flex: 1;
+  }
+  .task-input select { flex: 0 0 auto; }
+  .task-input button {
+    padding: 8px 16px; background: #667eea; color: #fff; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 14px; white-space: nowrap;
+  }
+  .task-input button:hover { background: #5a6fd6; }
+  .task-list { list-style: none; }
+  .task-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0; font-size: 14px;
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-item .checkbox {
+    width: 18px; height: 18px; border-radius: 4px; border: 2px solid #ccc;
+    cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    transition: 0.2s;
+  }
+  .task-item .checkbox.done { background: #667eea; border-color: #667eea; color: #fff; font-size: 12px; }
+  .task-item .title { flex: 1; }
+  .task-item .title.done { text-decoration: line-through; color: #bbb; }
+  .task-item .priority {
+    font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600;
+  }
+  .priority.high { background: #ffe0e0; color: #e74c3c; }
+  .priority.medium { background: #fff3e0; color: #f39c12; }
+  .priority.low { background: #e8f5e9; color: #27ae60; }
+  .task-item .due { font-size: 12px; color: #999; }
+  .task-item .del {
+    cursor: pointer; color: #ccc; font-size: 18px; line-height: 1;
+  }
+  .task-item .del:hover { color: #e74c3c; }
+  .project-bar { margin-bottom: 12px; }
+  .project-bar .info { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .project-bar .bar {
+    height: 8px; background: #eee; border-radius: 4px; overflow: hidden;
+  }
+  .project-bar .fill {
+    height: 100%; border-radius: 4px; background: linear-gradient(90deg, #667eea, #764ba2);
+    transition: width 0.4s;
+  }
+  .note-input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; resize: vertical; min-height: 60px; margin-bottom: 8px; }
+  .note-input:focus { outline: none; border-color: #667eea; }
+  .btn {
+    padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;
+  }
+  .btn-primary { background: #667eea; color: #fff; }
+  .btn-primary:hover { background: #5a6fd6; }
+  .notes-list { margin-top: 12px; }
+  .note-item {
+    padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .note-item:last-child { border-bottom: none; }
+  .note-item .time { font-size: 11px; color: #bbb; white-space: nowrap; margin-left: 12px; }
+  .tab-bar { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab-bar .tab {
+    padding: 6px 16px; border-radius: 20px; font-size: 13px; cursor: pointer;
+    background: #f0f0f0; color: #666; border: none; transition: 0.2s;
+  }
+  .tab-bar .tab.active { background: #667eea; color: #fff; }
+  .empty { text-align: center; color: #bbb; font-size: 14px; padding: 20px 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>管理工作台</h1>
+  <p>高效管理你的任务与项目</p>
+</div>
+
+<div class="container">
+  <div class="stats">
+    <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">全部任务</div></div>
+    <div class="stat-card"><div class="num" id="statDone">0</div><div class="label">已完成</div></div>
+    <div class="stat-card"><div class="num" id="statPending">0</div><div class="label">进行中</div></div>
+    <div class="stat-card"><div class="num" id="statProjects">0</div><div class="label">项目数</div></div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h2>任务管理</h2>
+      <div class="task-input">
+        <input type="text" id="taskInput" placeholder="添加新任务..." />
+        <select id="taskPriority">
+          <option value="high">高优先</option>
+          <option value="medium" selected>中优先</option>
+          <option value="low">低优先</option>
+        </select>
+        <input type="date" id="taskDue" />
+        <button onclick="addTask()">添加</button>
+      </div>
+      <div class="tab-bar">
+        <button class="tab active" data-filter="all" onclick="filterTasks('all')">全部</button>
+        <button class="tab" data-filter="active" onclick="filterTasks('active')">进行中</button>
+        <button class="tab" data-filter="done" onclick="filterTasks('done')">已完成</button>
+      </div>
+      <ul class="task-list" id="taskList"></ul>
+    </div>
+
+    <div class="card">
+      <h2>项目进度</h2>
+      <div id="projectList"></div>
+      <div style="margin-top:16px;display:flex;gap:8px">
+        <input type="text" id="projectInput" placeholder="新项目名称" style="flex:1;padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px" />
+        <button class="btn btn-primary" onclick="addProject()">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>工作记录</h2>
+    <textarea class="note-input" id="noteInput" placeholder="写一条工作记录..."></textarea>
+    <button class="btn btn-primary" onclick="addNote()">保存记录</button>
+    <div class="notes-list" id="notesList"></div>
+  </div>
+</div>
+
+<script>
+  var state = loadData();
+
+  function defaultState() {
+    return {
+      tasks: [],
+      projects: [
+        { name: '项目 Alpha', total: 8, done: 5 },
+        { name: '项目 Beta', total: 12, done: 3 },
+        { name: '项目 Gamma', total: 6, done: 6 }
+      ],
+      notes: [],
+      filter: 'all'
+    };
+  }
+
+  function loadData() {
+    try {
+      var raw = localStorage.getItem('work_mgr');
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && typeof d === 'object' && Array.isArray(d.tasks)) return d;
+      }
+    } catch(e) {}
+    return defaultState();
+  }
+
+  function saveData() {
+    localStorage.setItem('work_mgr', JSON.stringify(state));
+  }
+
+  function addTask() {
+    var input = document.getElementById('taskInput');
+    var title = input.value.trim();
+    if (!title) return alert('请输入任务名称');
+    var priority = document.getElementById('taskPriority').value;
+    var due = document.getElementById('taskDue').value;
+    state.tasks.push({
+      id: Date.now(),
+      title: title,
+      priority: priority,
+      due: due,
+      done: false,
+      createdAt: new Date().toISOString().slice(0,10)
+    });
+    input.value = '';
+    saveData(); render();
+  }
+
+  function toggleTask(id) {
+    var t = state.tasks.find(function(x) { return x.id === id; });
+    if (t) { t.done = !t.done; saveData(); render(); }
+  }
+
+  function delTask(id) {
+    state.tasks = state.tasks.filter(function(x) { return x.id !== id; });
+    saveData(); render();
+  }
+
+  function filterTasks(f) {
+    state.filter = f;
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('active', tabs[i].dataset.filter === f);
+    }
+    renderTasks();
+  }
+
+  function renderTasks() {
+    var items = state.tasks;
+    if (state.filter === 'active') items = items.filter(function(t) { return !t.done; });
+    else if (state.filter === 'done') items = items.filter(function(t) { return t.done; });
+    items = items.slice().sort(function(a, b) {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      return 0;
+    });
+
+    var ul = document.getElementById('taskList');
+    if (!items.length) {
+      ul.innerHTML = '<li class="empty">暂无任务</li>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var t = items[i];
+      var prioMap = { high: '高', medium: '中', low: '低' };
+      html += '<li class="task-item">';
+      html += '<div class="checkbox' + (t.done ? ' done' : '') + '" onclick="toggleTask(' + t.id + ')">' + (t.done ? '&#10003;' : '') + '</div>';
+      html += '<span class="title' + (t.done ? ' done' : '') + '">' + escapeHtml(t.title) + '</span>';
+      html += '<span class="priority ' + t.priority + '">' + prioMap[t.priority] + '</span>';
+      if (t.due) html += '<span class="due">' + t.due + '</span>';
+      html += '<span class="del" onclick="delTask(' + t.id + ')">&times;</span>';
+      html += '</li>';
+    }
+    ul.innerHTML = html;
+  }
+
+  function addProject() {
+    var input = document.getElementById('projectInput');
+    var name = input.value.trim();
+    if (!name) return alert('请输入项目名称');
+    state.projects.push({ name: name, total: 0, done: 0 });
+    input.value = '';
+    saveData(); render();
+  }
+
+  function renderProjects() {
+    var el = document.getElementById('projectList');
+    if (!state.projects.length) {
+      el.innerHTML = '<div class="empty">暂无项目</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < state.projects.length; i++) {
+      var p = state.projects[i];
+      var pct = p.total > 0 ? Math.round(p.done / p.total * 100) : 0;
+      html += '<div class="project-bar">';
+      html += '<div class="info"><span>' + escapeHtml(p.name) + '</span><span>' + p.done + '/' + p.total + ' (' + pct + '%)</span></div>';
+      html += '<div class="bar"><div class="fill" style="width:' + pct + '%"></div></div>';
+      html += '<div style="display:flex;gap:4px;margin-top:4px">';
+      html += '<button class="btn" onclick="adjProject(' + i + ',-1)" style="padding:2px 8px;font-size:12px">-</button>';
+      html += '<button class="btn" onclick="adjProject(' + i + ',1)" style="padding:2px 8px;font-size:12px">+</button>';
+      html += '<span style="font-size:11px;color:#999;line-height:24px">总数</span>';
+      html += '<button class="btn" onclick="adjDone(' + i + ',-1)" style="padding:2px 8px;font-size:12px">-</button>';
+      html += '<button class="btn" onclick="adjDone(' + i + ',1)" style="padding:2px 8px;font-size:12px">+</button>';
+      html += '<span style="font-size:11px;color:#999;line-height:24px">已完成</span>';
+      html += '<button class="btn" onclick="delProject(' + i + ')" style="padding:2px 8px;font-size:12px;color:#e74c3c">删除</button>';
+      html += '</div></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function adjProject(i, delta) {
+    var p = state.projects[i];
+    var v = p.total + delta;
+    if (v < 0) return;
+    p.total = v;
+    if (p.done > p.total) p.done = p.total;
+    saveData(); render();
+  }
+
+  function adjDone(i, delta) {
+    var p = state.projects[i];
+    var v = p.done + delta;
+    if (v < 0 || v > p.total) return;
+    p.done = v;
+    saveData(); render();
+  }
+
+  function delProject(i) {
+    state.projects.splice(i, 1);
+    saveData(); render();
+  }
+
+  function addNote() {
+    var input = document.getElementById('noteInput');
+    var text = input.value.trim();
+    if (!text) return alert('请输入记录内容');
+    state.notes.unshift({
+      id: Date.now(),
+      text: text,
+      time: new Date().toLocaleString('zh-CN')
+    });
+    input.value = '';
+    saveData(); renderNotes();
+  }
+
+  function delNote(id) {
+    state.notes = state.notes.filter(function(n) { return n.id !== id; });
+    saveData(); renderNotes();
+  }
+
+  function renderNotes() {
+    var el = document.getElementById('notesList');
+    if (!state.notes.length) {
+      el.innerHTML = '<div class="empty">暂无记录</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < state.notes.length; i++) {
+      var n = state.notes[i];
+      html += '<div class="note-item">';
+      html += '<div>' + escapeHtml(n.text) + '</div>';
+      html += '<div style="display:flex;align-items:center;gap:8px">';
+      html += '<span class="time">' + n.time + '</span>';
+      html += '<span class="del" onclick="delNote(' + n.id + ')">&times;</span>';
+      html += '</div></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderStats() {
+    var total = state.tasks.length;
+    var done = state.tasks.filter(function(t) { return t.done; }).length;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statDone').textContent = done;
+    document.getElementById('statPending').textContent = total - done;
+    document.getElementById('statProjects').textContent = state.projects.length;
+  }
+
+  function escapeHtml(s) {
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function render() {
+    renderStats();
+    renderTasks();
+    renderProjects();
+    renderNotes();
+  }
+
+  document.getElementById('taskInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') addTask(); });
+  document.getElementById('projectInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') addProject(); });
+  document.getElementById('noteInput').addEventListener('keydown', function(e) { if (e.key === 'Enter' && e.ctrlKey) addNote(); });
+
+  render();
+</script>
+</body>
+</html>
